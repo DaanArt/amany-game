@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getState, UnauthorizedError, type GameState } from './lib/api'
+import { getState, UnauthorizedError, type GameState, type LevelState } from './lib/api'
 import { MuteButton } from './components/MuteButton'
 import { SketchButton } from './components/SketchButton'
 import { HubScreen } from './screens/HubScreen'
+import { LevelMapScreen } from './screens/LevelMapScreen'
 import { PinScreen } from './screens/PinScreen'
+import { PlayScreen, type RunOutcome } from './screens/PlayScreen'
+import { ResultScreen } from './screens/ResultScreen'
 
-type Screen = { name: 'loading' } | { name: 'offline' } | { name: 'pin' } | { name: 'hub' }
+type Screen =
+  | { name: 'loading' }
+  | { name: 'offline' }
+  | { name: 'pin' }
+  | { name: 'hub' }
+  | { name: 'levels' }
+  | { name: 'play'; level: LevelState; attempt: number }
+  | { name: 'result'; level: LevelState; outcome: RunOutcome }
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'loading' })
@@ -25,6 +35,9 @@ export default function App() {
   }, [handleError])
 
   useEffect(load, [load])
+
+  const play = (level: LevelState) => setScreen({ name: 'play', level, attempt: Date.now() })
+  const toLevels = () => setScreen({ name: 'levels' })
 
   return (
     <>
@@ -49,7 +62,33 @@ export default function App() {
       case 'pin':
         return <PinScreen onLoggedIn={load} />
       case 'hub':
-        return <HubScreen state={game!} onPlayTime={() => {}} onAlbum={() => {}} />
+        return <HubScreen state={game!} onPlayTime={toLevels} onAlbum={() => {}} />
+      case 'levels':
+        return <LevelMapScreen state={game!} onPlay={play} onBack={() => setScreen({ name: 'hub' })} />
+      case 'play': {
+        const { level } = screen
+        return (
+          <PlayScreen
+            key={screen.attempt}
+            levelId={level.id}
+            budgetSeconds={level.time_budget_seconds}
+            onFinish={(outcome) => setScreen({ name: 'result', level, outcome })}
+            onQuit={toLevels}
+          />
+        )
+      }
+      case 'result':
+        return (
+          <ResultScreen
+            levelId={screen.level.id}
+            outcome={screen.outcome}
+            onSaved={setGame}
+            onOpenChest={toLevels}
+            onRetry={() => play(screen.level)}
+            onBack={toLevels}
+            onError={handleError}
+          />
+        )
     }
   }
 }
