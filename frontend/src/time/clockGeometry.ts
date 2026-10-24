@@ -15,10 +15,19 @@ export function pointToAngle(dx: number, dy: number): number {
   return ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360
 }
 
+function snapMinute(angle: number, step: 1 | 5): number {
+  return (Math.round(angle / 6 / step) * step) % 60
+}
+
+/** Puts the minute hand where she tapped, keeping the hour (a tap is not a drag past 12). */
+export function placeMinuteHand(dial: DialMinutes, angle: number, step: 1 | 5): DialMinutes {
+  return Math.floor(dial / 60) * 60 + snapMinute(angle, step)
+}
+
 /** Moves the minute hand; the hour hand follows like real clock gears. */
 export function dragMinuteHand(dial: DialMinutes, angle: number, step: 1 | 5): DialMinutes {
   const oldMinute = dial % 60
-  const newMinute = (Math.round(angle / 6 / step) * step) % 60
+  const newMinute = snapMinute(angle, step)
   let hour = Math.floor(dial / 60)
   if (oldMinute >= 45 && newMinute < 15) hour += 1
   if (oldMinute < 15 && newMinute >= 45) hour -= 1

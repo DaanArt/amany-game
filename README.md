@@ -24,8 +24,8 @@ The backend reads these environment variables (see `backend/.env.example`):
 
 | Variable | Required | Meaning |
 |---|---|---|
-| `AMANY_PIN` | yes | The code typed on the PIN screen. Use **6 or more digits**, because the tunnel URL is public. |
-| `AMANY_SECRET` | yes | Signs the login cookie. Use a long random string, e.g. `openssl rand -hex 32`. Keep it the same between restarts, or the tablet has to log in again. |
+| `AMANY_PIN` | yes | The code typed on the PIN screen: **6 to 8 digits** (the server refuses to start otherwise). |
+| `AMANY_SECRET` | yes | Signs the login cookie. Generate it with `openssl rand -hex 32` (at least 32 characters). Keep it, and the PIN, the same between restarts. Changing either one logs the tablet out. |
 | `AMANY_DB_PATH` | no | SQLite file. Defaults to `backend/data/amany.db`. |
 | `AMANY_COOKIE_SECURE` | no | Set to `true` when playing over the https tunnel. |
 | `AMANY_FRONTEND_DIST` | no | Built frontend to serve. Defaults to `frontend/dist`. |
@@ -37,7 +37,7 @@ Run in two terminals:
 ```bash
 # backend on :8000
 cd backend
-AMANY_PIN=246810 AMANY_SECRET=dev uv run uvicorn --factory amany_game.main:app_from_env --reload --port 8000
+AMANY_PIN=246810 AMANY_SECRET=$(openssl rand -hex 32) uv run uvicorn --factory amany_game.main:app_from_env --reload --port 8000
 
 # frontend on :5173 (proxies /api to :8000)
 cd frontend
@@ -58,11 +58,25 @@ Open <http://localhost:8000>. FastAPI serves both the game and the API.
 
 ### Share it with the tablet
 
-```bash
-cloudflared tunnel --url http://localhost:8000
-```
+The tablet stays logged in only while the address stays the same. The login cookie belongs to the hostname. So use a tunnel with a **fixed hostname**:
 
-Open the printed `https://….trycloudflare.com` address on the tablet. To keep the login cookie https-only, set `AMANY_COOKIE_SECURE=true` before starting the backend. After 10 wrong PINs in 10 minutes, login pauses for 10 minutes.
+- **Cloudflare named tunnel** (free, needs a domain on Cloudflare):
+  ```bash
+  cloudflared tunnel login
+  cloudflared tunnel create amany
+  cloudflared tunnel route dns amany schatkist.<your-domain>
+  cloudflared tunnel run --url http://localhost:8000 amany
+  ```
+- **ngrok static domain** (free tier includes one):
+  ```bash
+  ngrok http --url=<your-static-domain>.ngrok-free.app 8000
+  ```
+
+Open that `https://` address on the tablet, and add it to the home screen. Set `AMANY_COOKIE_SECURE=true` before starting the backend, so the login cookie is only sent over https.
+
+For a one-off try, `cloudflared tunnel --url http://localhost:8000` works too. But it gets a new random address every time it starts, which means a new link and a new PIN login on the tablet.
+
+After 10 wrong PINs in 10 minutes, login pauses for 10 minutes.
 
 Progress lives in the SQLite file. Back it up by copying `backend/data/amany.db`.
 

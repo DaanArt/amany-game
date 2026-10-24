@@ -86,3 +86,17 @@ def test_serves_frontend_when_built(settings):
     client = TestClient(create_app(settings))
     assert "Amany" in client.get("/").text
     assert client.get("/api/state").status_code == 401
+
+
+def test_changing_the_pin_logs_everyone_out(settings):
+    c1 = TestClient(create_app(settings))
+    c1.post("/api/login", json={"pin": "2468"})
+    settings.pin = "1357"
+    c2 = TestClient(create_app(settings))
+    c2.cookies = c1.cookies
+    assert c2.get("/api/state").status_code == 401
+
+
+def test_api_docs_are_not_public(client):
+    assert client.get("/docs").status_code == 404
+    assert client.get("/openapi.json").status_code == 404

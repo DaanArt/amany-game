@@ -131,18 +131,25 @@ function ChooseBody({ question, feedback, onAnswer }: BodyProps<ChooseQuestion>)
 function SetBody({ question, feedback, onAnswer }: BodyProps<SetQuestion>) {
   const [dial, setDial] = useState(0)
   const [shake, setShake] = useState(0)
+  // The same wrong dial is only charged once; she has to move a hand first.
+  const [lastWrongDial, setLastWrongDial] = useState<number | null>(null)
   return (
     <div className="play-body">
       <Shown question={question} />
-      <div className={shake ? 'set-area shake' : 'set-area'} key={shake}>
-        <SettableClock step={question.step} value={dial} onChange={setDial} />
+      <div className="set-area">
+        <div className={shake ? 'shake' : undefined} key={shake}>
+          <SettableClock step={question.step} value={dial} onChange={setDial} />
+        </div>
         <SketchButton
           big
           color="var(--mint)"
-          disabled={feedback}
+          disabled={feedback || dial === lastWrongDial}
           onClick={() => {
             const correct = dialMatches(dial, question.target)
-            if (!correct) setShake((s) => s + 1)
+            if (!correct) {
+              setShake((s) => s + 1)
+              setLastWrongDial(dial)
+            }
             onAnswer(correct)
           }}
         >

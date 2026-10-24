@@ -56,6 +56,31 @@ test('five wrong taps fail the level', () => {
   expect(onFinish).toHaveBeenCalledWith({ passed: false, reason: 'mistakes' })
 })
 
+function setHidden(hidden: boolean) {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+}
+
+test('time spent asleep is not charged when the tablet wakes up', () => {
+  const onFinish = vi.fn()
+  render(<PlayScreen levelId="time.analog.1" budgetSeconds={120} questions={questions} onFinish={onFinish} onQuit={vi.fn()} />)
+  setHidden(true)
+  vi.setSystemTime(Date.now() + 10 * 60_000)
+  setHidden(false)
+  act(() => vi.advanceTimersByTime(100))
+  expect(onFinish).not.toHaveBeenCalled()
+})
+
+test('a frozen page without a visibility event charges at most a moment', () => {
+  const onFinish = vi.fn()
+  render(<PlayScreen levelId="time.analog.1" budgetSeconds={120} questions={questions} onFinish={onFinish} onQuit={vi.fn()} />)
+  vi.setSystemTime(Date.now() + 10 * 60_000)
+  act(() => vi.advanceTimersByTime(100))
+  expect(onFinish).not.toHaveBeenCalled()
+})
+
 test('the timer pauses while the page is hidden', () => {
   const onFinish = vi.fn()
   render(<PlayScreen levelId="time.analog.1" budgetSeconds={10} questions={questions} onFinish={onFinish} onQuit={vi.fn()} />)
@@ -71,4 +96,18 @@ test('the timer pauses while the page is hidden', () => {
   })
   act(() => vi.advanceTimersByTime(11_000))
   expect(onFinish).toHaveBeenCalledWith({ passed: false, reason: 'time' })
+})
+
+test('double-tapping Controleer on an unchanged wrong dial costs one penalty', () => {
+  const setQuestions = Array.from({ length: 10 }, (_, i) => ({
+    kind: 'set' as const,
+    prompt: `Zet ${i}`,
+    show: {},
+    target: { hour: 3, minute: 15 + i },
+    step: 5 as const,
+  }))
+  render(<PlayScreen levelId="time.mix.2" budgetSeconds={120} questions={setQuestions} onFinish={vi.fn()} onQuit={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Controleer' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Controleer' }))
+  expect(screen.getByLabelText('Nog 4 foutjes over')).toBeInTheDocument()
 })

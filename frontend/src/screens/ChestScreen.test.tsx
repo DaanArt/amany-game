@@ -25,15 +25,18 @@ test('tapping the chest reveals a new figure once', () => {
   expect(screen.getByText('Legendarisch')).toBeInTheDocument()
 })
 
-test('a duplicate shows the coins it gave', () => {
+test.each([
+  [1, 'Die had je al! +1 munt'],
+  [3, 'Die had je al! +3 munten'],
+])('a duplicate worth %i shows "%s"', (coins, text) => {
   render(
     <ChestScreen
-      chest={{ figure_id: 'pip', rarity: 'gewoon', duplicate: true, coins_gained: 1 }}
+      chest={{ figure_id: 'pip', rarity: 'gewoon', duplicate: true, coins_gained: coins }}
       figures={figures}
       onDone={vi.fn()}
     />,
   )
   fireEvent.click(screen.getByRole('button', { name: 'Tik op de kist!' }))
   act(() => vi.advanceTimersByTime(OPEN_DELAY_MS))
-  expect(screen.getByText('Die had je al! +1 munten')).toBeInTheDocument()
+  expect(screen.getByText(text)).toBeInTheDocument()
 })

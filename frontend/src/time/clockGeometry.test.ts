@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { dialMatches, dragHourHand, dragMinuteHand, handAngles, pointToAngle } from './clockGeometry'
+import { dialMatches, dragHourHand, dragMinuteHand, handAngles, placeMinuteHand, pointToAngle } from './clockGeometry'
 
 test('half past three hour hand sits between 3 and 4', () => {
   expect(handAngles({ hour: 15, minute: 30 })).toEqual({ hour: 105, minute: 180 })
@@ -40,4 +40,9 @@ test('pointToAngle is clockwise from 12 with y pointing down', () => {
   expect(pointToAngle(1, 0)).toBe(90)
   expect(pointToAngle(0, 1)).toBe(180)
   expect(pointToAngle(-1, 0)).toBe(270)
+})
+
+test('placing the minute hand by tapping keeps the hour', () => {
+  expect(placeMinuteHand(10 * 60, 300, 5)).toBe(10 * 60 + 50)
+  expect(placeMinuteHand(10 * 60 + 50, 60, 5)).toBe(10 * 60 + 10)
 })

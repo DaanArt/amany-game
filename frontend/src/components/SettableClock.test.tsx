@@ -20,3 +20,11 @@ test('touching near the centre moves the hour hand', () => {
   fireEvent.pointerDown(screen.getByLabelText('Zet de wijzers'), { clientX: 100, clientY: 140, pointerId: 1 })
   expect(onChange).toHaveBeenLastCalledWith(6 * 60)
 })
+
+test('tapping the 10 at ten oclock sets 10:50, not 9:50', () => {
+  const onChange = vi.fn()
+  render(<SettableClock step={5} value={10 * 60} onChange={onChange} />)
+  // The "10" mark sits at 300 degrees; 90px out from the centre is the minute zone.
+  fireEvent.pointerDown(screen.getByLabelText('Zet de wijzers'), { clientX: 100 - 78, clientY: 100 - 45, pointerId: 1 })
+  expect(onChange).toHaveBeenLastCalledWith(10 * 60 + 50)
+})

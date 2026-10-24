@@ -14,12 +14,13 @@ _WINDOW_SECONDS = 10 * 60
 _LOCKOUT_SECONDS = 10 * 60
 
 
-def session_token(secret: str) -> str:
-    return hmac.new(secret.encode(), b"amany-session", hashlib.sha256).hexdigest()
+def session_token(secret: str, pin: str) -> str:
+    """Stable across restarts; changing the PIN logs every device out."""
+    return hmac.new(secret.encode(), f"amany-session:{pin}".encode(), hashlib.sha256).hexdigest()
 
 
-def is_valid_session(secret: str, cookie: str | None) -> bool:
-    return cookie is not None and hmac.compare_digest(cookie, session_token(secret))
+def is_valid_session(secret: str, pin: str, cookie: str | None) -> bool:
+    return cookie is not None and hmac.compare_digest(cookie, session_token(secret, pin))
 
 
 def pin_matches(expected: str, given: str) -> bool:

@@ -38,7 +38,7 @@ class GoldenBody(BaseModel):
 def create_app(settings: Settings, rng: random.Random | None = None) -> FastAPI:
     rng = rng or random.Random()
     guard = LoginGuard()
-    app = FastAPI(title="Amany's Schatkist")
+    app = FastAPI(title="Amany's Schatkist", docs_url=None, redoc_url=None, openapi_url=None)
 
     def get_conn() -> Iterator[sqlite3.Connection]:
         conn = connect(settings.db_path)
@@ -48,7 +48,7 @@ def create_app(settings: Settings, rng: random.Random | None = None) -> FastAPI:
             conn.close()
 
     def require_session(amany_session: Annotated[str | None, Cookie()] = None) -> None:
-        if not is_valid_session(settings.secret, amany_session):
+        if not is_valid_session(settings.secret, settings.pin, amany_session):
             raise HTTPException(status_code=401, detail="Niet ingelogd")
 
     Conn = Annotated[sqlite3.Connection, Depends(get_conn)]
@@ -63,7 +63,7 @@ def create_app(settings: Settings, rng: random.Random | None = None) -> FastAPI:
             raise HTTPException(status_code=401, detail="Verkeerde code")
         response.set_cookie(
             SESSION_COOKIE,
-            session_token(settings.secret),
+            session_token(settings.secret, settings.pin),
             max_age=SESSION_MAX_AGE_SECONDS,
             httponly=True,
             samesite="lax",

@@ -54,7 +54,9 @@ export function ChestScreen({ chest, figures, onDone }: Props) {
             {figure && <FigureCard figure={{ ...figure, count: 1 }} big />}
           </motion.div>
           <p className="reveal-note">
-            {chest.duplicate ? `Die had je al! +${chest.coins_gained} munten` : 'Nieuw!'}
+            {chest.duplicate
+              ? `Die had je al! +${chest.coins_gained} ${chest.coins_gained === 1 ? 'munt' : 'munten'}`
+              : 'Nieuw!'}
           </p>
           <SketchButton big color="var(--mint)" onClick={onDone}>
             Verder

@@ -1,5 +1,5 @@
 import { useRef, type PointerEvent } from 'react'
-import { dialToTime, dragHourHand, dragMinuteHand, pointToAngle, type DialMinutes } from '../time/clockGeometry'
+import { dialToTime, dragHourHand, dragMinuteHand, placeMinuteHand, pointToAngle, type DialMinutes } from '../time/clockGeometry'
 import { AnalogClock } from './AnalogClock'
 
 /** Touches closer to the centre than this (in viewBox units) move the hour hand. */
@@ -24,14 +24,16 @@ export function SettableClock({ step, value, onChange, size = 300 }: Props) {
     return { angle: pointToAngle(dx, dy), radius: Math.hypot(dx, dy) }
   }
 
+  const update = (next: DialMinutes) => {
+    if (next === dial.current) return
+    dial.current = next
+    onChange(next)
+  }
+
   const move = (e: PointerEvent<SVGSVGElement>) => {
     if (!dragging.current) return
     const { angle } = locate(e)
-    const next = dragging.current === 'hour' ? dragHourHand(dial.current, angle) : dragMinuteHand(dial.current, angle, step)
-    if (next !== dial.current) {
-      dial.current = next
-      onChange(next)
-    }
+    update(dragging.current === 'hour' ? dragHourHand(dial.current, angle) : dragMinuteHand(dial.current, angle, step))
   }
 
   return (
@@ -43,8 +45,9 @@ export function SettableClock({ step, value, onChange, size = 300 }: Props) {
       aria-label="Zet de wijzers"
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId)
-        dragging.current = locate(e).radius < HOUR_HAND_REACH ? 'hour' : 'minute'
-        move(e)
+        const { angle, radius } = locate(e)
+        dragging.current = radius < HOUR_HAND_REACH ? 'hour' : 'minute'
+        update(dragging.current === 'hour' ? dragHourHand(dial.current, angle) : placeMinuteHand(dial.current, angle, step))
       }}
       onPointerMove={move}
       onPointerUp={() => (dragging.current = null)}
