@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getState, UnauthorizedError, type GameState, type LevelState } from './lib/api'
+import { getState, UnauthorizedError, type ChestResult, type GameState, type LevelState } from './lib/api'
 import { MuteButton } from './components/MuteButton'
 import { SketchButton } from './components/SketchButton'
+import { AlbumScreen } from './screens/AlbumScreen'
+import { ChestScreen } from './screens/ChestScreen'
 import { HubScreen } from './screens/HubScreen'
 import { LevelMapScreen } from './screens/LevelMapScreen'
 import { PinScreen } from './screens/PinScreen'
@@ -16,6 +18,8 @@ type Screen =
   | { name: 'levels' }
   | { name: 'play'; level: LevelState; attempt: number }
   | { name: 'result'; level: LevelState; outcome: RunOutcome }
+  | { name: 'chest'; chest: ChestResult; returnTo: 'levels' | 'album' }
+  | { name: 'album' }
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'loading' })
@@ -62,7 +66,7 @@ export default function App() {
       case 'pin':
         return <PinScreen onLoggedIn={load} />
       case 'hub':
-        return <HubScreen state={game!} onPlayTime={toLevels} onAlbum={() => {}} />
+        return <HubScreen state={game!} onPlayTime={toLevels} onAlbum={() => setScreen({ name: 'album' })} />
       case 'levels':
         return <LevelMapScreen state={game!} onPlay={play} onBack={() => setScreen({ name: 'hub' })} />
       case 'play': {
@@ -83,9 +87,23 @@ export default function App() {
             levelId={screen.level.id}
             outcome={screen.outcome}
             onSaved={setGame}
-            onOpenChest={toLevels}
+            onOpenChest={(chest) => setScreen({ name: 'chest', chest, returnTo: 'levels' })}
             onRetry={() => play(screen.level)}
             onBack={toLevels}
+            onError={handleError}
+          />
+        )
+      case 'chest':
+        return <ChestScreen chest={screen.chest} figures={game!.figures} onDone={() => setScreen(screen.returnTo === 'album' ? { name: 'album' } : { name: 'levels' })} />
+      case 'album':
+        return (
+          <AlbumScreen
+            state={game!}
+            onChest={(chest, state) => {
+              setGame(state)
+              setScreen({ name: 'chest', chest, returnTo: 'album' })
+            }}
+            onBack={() => setScreen({ name: 'hub' })}
             onError={handleError}
           />
         )
