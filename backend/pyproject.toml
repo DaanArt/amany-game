@@ -2,7 +2,7 @@
 name = "amany-game"
 version = "0.1.0"
 description = "Amany's Schatkist: a Dutch telling-time learning game"
-readme = "README.md"
+
 authors = [
     { email = "daan@cradle.bio" }
 ]
