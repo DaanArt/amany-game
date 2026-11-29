@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { Game } from './game/catalog'
 import { getState, UnauthorizedError, type ChestResult, type GameState, type LevelState } from './lib/api'
 import { MuteButton } from './components/MuteButton'
 import { SketchButton } from './components/SketchButton'
@@ -15,10 +16,10 @@ type Screen =
   | { name: 'offline' }
   | { name: 'pin' }
   | { name: 'hub' }
-  | { name: 'levels' }
+  | { name: 'levels'; game: Game }
   | { name: 'play'; level: LevelState; attempt: number }
   | { name: 'result'; level: LevelState; outcome: RunOutcome }
-  | { name: 'chest'; chest: ChestResult; returnTo: 'levels' | 'album' }
+  | { name: 'chest'; chest: ChestResult; returnTo: Game | 'album' }
   | { name: 'album' }
 
 export default function App() {
@@ -41,7 +42,8 @@ export default function App() {
   useEffect(load, [load])
 
   const play = (level: LevelState) => setScreen({ name: 'play', level, attempt: Date.now() })
-  const toLevels = () => setScreen({ name: 'levels' })
+  // Every way out of a level leads back to the map of the game she was playing.
+  const toLevels = (game: Game) => setScreen({ name: 'levels', game })
 
   return (
     <>
@@ -66,9 +68,16 @@ export default function App() {
       case 'pin':
         return <PinScreen onLoggedIn={load} />
       case 'hub':
-        return <HubScreen state={game!} onPlayTime={toLevels} onAlbum={() => setScreen({ name: 'album' })} />
+        return (
+          <HubScreen
+            state={game!}
+            onPlayTime={() => toLevels('time')}
+            onPlayTafels={() => toLevels('tafels')}
+            onAlbum={() => setScreen({ name: 'album' })}
+          />
+        )
       case 'levels':
-        return <LevelMapScreen state={game!} onPlay={play} onBack={() => setScreen({ name: 'hub' })} />
+        return <LevelMapScreen game={screen.game} state={game!} onPlay={play} onBack={() => setScreen({ name: 'hub' })} />
       case 'play': {
         const { level } = screen
         return (
@@ -77,7 +86,7 @@ export default function App() {
             levelId={level.id}
             budgetSeconds={level.time_budget_seconds}
             onFinish={(outcome) => setScreen({ name: 'result', level, outcome })}
-            onQuit={toLevels}
+            onQuit={() => toLevels(level.game)}
           />
         )
       }
@@ -87,14 +96,14 @@ export default function App() {
             levelId={screen.level.id}
             outcome={screen.outcome}
             onSaved={setGame}
-            onOpenChest={(chest) => setScreen({ name: 'chest', chest, returnTo: 'levels' })}
+            onOpenChest={(chest) => setScreen({ name: 'chest', chest, returnTo: screen.level.game })}
             onRetry={() => play(screen.level)}
-            onBack={toLevels}
+            onBack={() => toLevels(screen.level.game)}
             onError={handleError}
           />
         )
       case 'chest':
-        return <ChestScreen chest={screen.chest} figures={game!.figures} onDone={() => setScreen(screen.returnTo === 'album' ? { name: 'album' } : { name: 'levels' })} />
+        return <ChestScreen chest={screen.chest} figures={game!.figures} onDone={() => (screen.returnTo === 'album' ? setScreen({ name: 'album' }) : toLevels(screen.returnTo))} />
       case 'album':
         return (
           <AlbumScreen

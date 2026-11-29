@@ -263,6 +263,26 @@ h1 {
   font-size: 24px;
 }
 
+/* Twelve levels per column must fit a 1024×768 tablet without scrolling. */
+.level-map.tafels {
+  gap: 12px;
+}
+
+.level-map.tafels .track {
+  gap: 6px;
+}
+
+.level-map.tafels .level-button {
+  min-height: 42px;
+  padding: 2px 14px;
+  grid-template-columns: 1fr auto;
+  font-size: 20px;
+}
+
+.level-map.tafels .level-stars {
+  font-size: 15px;
+}
+
 .level-index {
   font-size: 34px;
   text-align: center;
