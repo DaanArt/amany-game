@@ -15,7 +15,7 @@ test('odds tiers', () => {
 })
 
 test('time budgets', () => {
-  expect(LEVELS.map((lv) => lv.timeBudgetSeconds)).toEqual([120, 120, 110, 100, 100, 120, 120, 110, 100, 100, 110, 120, 100])
+  expect(LEVELS.map((lv) => lv.timeBudgetSeconds)).toEqual(Array(13).fill(180))
   expect(LEVELS_BY_ID.get('time.mix.2')).toMatchObject({ track: 'mix', index: 2, title: 'Zet de klok' })
 })
 

@@ -30,19 +30,19 @@ const level = (id: LevelId, title: string, timeBudgetSeconds: number, oddsTier: 
 }
 
 export const LEVELS: readonly Level[] = [
-  level('time.analog.1', 'Hele uren', 120, '1-2'),
-  level('time.analog.2', 'Halve uren', 120, '1-2'),
-  level('time.analog.3', 'Kwartieren', 110, '3'),
-  level('time.analog.4', 'Vijf minuten', 100, '4'),
-  level('time.analog.5', 'Elke minuut', 100, '5'),
-  level('time.digital.1', 'Uren tot 12', 120, '1-2'),
-  level('time.digital.2', 'Uren na 12', 120, '1-2'),
-  level('time.digital.3', 'Half en kwart', 110, '3'),
-  level('time.digital.4', 'Vijf minuten', 100, '4'),
-  level('time.digital.5', 'Elke minuut', 100, '5'),
-  level('time.mix.1', 'Klok bij klok', 110, '3'),
-  level('time.mix.2', 'Zet de klok', 120, '4'),
-  level('time.mix.3', 'Hoe laat is dat?', 100, '5'),
+  level('time.analog.1', 'Hele uren', 180, '1-2'),
+  level('time.analog.2', 'Halve uren', 180, '1-2'),
+  level('time.analog.3', 'Kwartieren', 180, '3'),
+  level('time.analog.4', 'Vijf minuten', 180, '4'),
+  level('time.analog.5', 'Elke minuut', 180, '5'),
+  level('time.digital.1', 'Uren tot 12', 180, '1-2'),
+  level('time.digital.2', 'Uren na 12', 180, '1-2'),
+  level('time.digital.3', 'Half en kwart', 180, '3'),
+  level('time.digital.4', 'Vijf minuten', 180, '4'),
+  level('time.digital.5', 'Elke minuut', 180, '5'),
+  level('time.mix.1', 'Klok bij klok', 180, '3'),
+  level('time.mix.2', 'Zet de klok', 180, '4'),
+  level('time.mix.3', 'Hoe laat is dat?', 180, '5'),
 ]
 
 export const LEVELS_BY_ID = new Map(LEVELS.map((lv) => [lv.id, lv]))
