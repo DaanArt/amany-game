@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     host: true,
-    proxy: { '/api': 'http://localhost:8000' },
+    proxy: { '/api': `http://localhost:${process.env.AMANY_PORT ?? 8020}` },
   },
   test: {
     environment: 'jsdom',

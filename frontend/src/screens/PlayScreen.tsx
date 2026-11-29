@@ -6,6 +6,7 @@ import { SketchButton } from '../components/SketchButton'
 import { MAX_MISTAKES, QUESTIONS_PER_LEVEL } from '../game/levelRun'
 import { useLevelRun } from '../game/useLevelRun'
 import { playSound } from '../lib/sound'
+import { newId } from '../lib/id'
 import { dialMatches } from '../time/clockGeometry'
 import { generateLevel, type ChooseQuestion, type LevelId, type Option, type Question, type SetQuestion } from '../time/questions'
 
@@ -21,7 +22,7 @@ type Props = {
 
 export function PlayScreen({ levelId, budgetSeconds, questions: given, onFinish, onQuit }: Props) {
   const [questions] = useState(() => given ?? generateLevel(levelId, Math.random))
-  const [runId] = useState(() => crypto.randomUUID())
+  const [runId] = useState(() => newId())
   const { state, answer } = useLevelRun(budgetSeconds)
   const finished = useRef(false)
   const question = questions[state.questionIndex]

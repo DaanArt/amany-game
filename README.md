@@ -35,11 +35,11 @@ The backend reads these environment variables (see `backend/.env.example`):
 Run in two terminals:
 
 ```bash
-# backend on :8000
+# backend on :8020
 cd backend
-AMANY_PIN=246810 AMANY_SECRET=$(openssl rand -hex 32) uv run uvicorn --factory amany_game.main:app_from_env --reload --port 8000
+AMANY_PIN=246810 AMANY_SECRET=$(openssl rand -hex 32) uv run uvicorn --factory amany_game.main:app_from_env --reload --port 8020
 
-# frontend on :5173 (proxies /api to :8000)
+# frontend on :5173 (proxies /api to :8020)
 cd frontend
 npm install
 npm run dev
@@ -51,10 +51,10 @@ npm run dev
 cd frontend && npm install && npm run build && cd ..
 cd backend
 set -a; source .env; set +a      # your real PIN and secret
-uv run uvicorn --factory amany_game.main:app_from_env --port 8000
+uv run uvicorn --factory amany_game.main:app_from_env --port 8020
 ```
 
-Open <http://localhost:8000>. FastAPI serves both the game and the API.
+Open <http://localhost:8020>. FastAPI serves both the game and the API.
 
 ### Share it with the tablet
 
@@ -65,16 +65,16 @@ The tablet stays logged in only while the address stays the same. The login cook
   cloudflared tunnel login
   cloudflared tunnel create amany
   cloudflared tunnel route dns amany schatkist.<your-domain>
-  cloudflared tunnel run --url http://localhost:8000 amany
+  cloudflared tunnel run --url http://localhost:8020 amany
   ```
 - **ngrok static domain** (free tier includes one):
   ```bash
-  ngrok http --url=<your-static-domain>.ngrok-free.app 8000
+  ngrok http --url=<your-static-domain>.ngrok-free.app 8020
   ```
 
 Open that `https://` address on the tablet, and add it to the home screen. Set `AMANY_COOKIE_SECURE=true` before starting the backend, so the login cookie is only sent over https.
 
-For a one-off try, `cloudflared tunnel --url http://localhost:8000` works too. But it gets a new random address every time it starts, which means a new link and a new PIN login on the tablet.
+For a one-off try, `cloudflared tunnel --url http://localhost:8020` works too. But it gets a new random address every time it starts, which means a new link and a new PIN login on the tablet.
 
 After 10 wrong PINs in 10 minutes, login pauses for 10 minutes.
 

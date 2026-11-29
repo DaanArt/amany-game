@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FigureCard, RARITY_LABEL } from '../components/FigureCard'
 import { SketchButton } from '../components/SketchButton'
+import { newId } from '../lib/id'
 import { buyGoldenChest, UnauthorizedError, type ChestResult, type GameState, type Rarity } from '../lib/api'
 
 export const GOLDEN_CHEST_PRICE = 15
@@ -23,7 +24,7 @@ export function AlbumScreen({ state, onChest, onBack, onError }: Props) {
     setBuying(true)
     setFailed(false)
     try {
-      const result = await buyGoldenChest(crypto.randomUUID())
+      const result = await buyGoldenChest(newId())
       onChest(result.chest, result.state)
     } catch (error) {
       if (error instanceof UnauthorizedError) onError(error)

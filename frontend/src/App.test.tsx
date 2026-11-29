@@ -35,3 +35,13 @@ test('shows a friendly retry screen when the server is unreachable', async () =>
   render(<App />)
   expect(await screen.findByText('Oeps, de schatkist is even niet bereikbaar.')).toBeInTheDocument()
 })
+
+test('a level starts when opened over plain http on a LAN address (no crypto.randomUUID)', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(200, gameState())))
+  vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) })
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: /Klokkijken/ }))
+  await user.click(screen.getAllByRole('button', { name: /Level 1/ })[0])
+  expect(await screen.findByText(/Hoe laat is het|Welke klok/)).toBeInTheDocument()
+})
