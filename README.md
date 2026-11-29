@@ -1,11 +1,18 @@
 # Amany's Schatkist
 
-A Dutch learning game for Amany. Each mini-game practises one school skill. Clearing a level earns a treasure chest with a collectible figure. The first game is **Klokkijken** (telling time), which covers analog clocks, the 24-hour digital clock, and Dutch spoken time.
+A Dutch learning game for Amany. Each mini-game practises one school skill. Clearing a level earns a treasure chest with a collectible figure. There are two games:
+
+- **Klokkijken** (telling time) covers analog clocks, the 24-hour digital clock, and Dutch spoken time.
+- **Tafels** covers the multiplication tables 1 to 12. She types each answer on a calculator pad. There are three columns: the plain tables, "Welk getal mist?" (? × 8 = 56), and mixes that build up from 1–2 to 1–12.
+
+Both games share the chests, the figure album and the coins.
 
 Play it at **<https://daanart.github.io/amany-game/>**.
 
 - Design: [docs/superpowers/specs/2026-10-24-amany-klokspel-design.md](docs/superpowers/specs/2026-10-24-amany-klokspel-design.md)
 - Plan: [docs/superpowers/plans/2026-10-24-amany-klokspel.md](docs/superpowers/plans/2026-10-24-amany-klokspel.md)
+- Tafels design: [docs/superpowers/specs/2026-11-29-tafels-design.md](docs/superpowers/specs/2026-11-29-tafels-design.md)
+- Tafels plan: [docs/superpowers/plans/2026-11-29-tafels.md](docs/superpowers/plans/2026-11-29-tafels.md)
 
 ## How it runs
 
@@ -14,7 +21,12 @@ Play it at **<https://daanart.github.io/amany-game/>**.
 | Game (Vite + React + TypeScript, in `frontend/`) | GitHub Pages. Every push to `main` is built and published by `.github/workflows/deploy.yml`. |
 | Progress (levels, figures, coins) | Supabase project `amany-game` (ref `btcnymwvdshtfnenxcmr`, eu-west-1). Schema in `supabase/migrations/`. |
 
-The game rules (levels, figures, chest odds, stars) live in the app: `frontend/src/game/`. The database only stores results. Every chest goes through one Postgres function, `open_chest`. It is atomic and idempotent, so a double tap or a network retry never grants a second chest or charges the golden chest twice.
+The game rules live in the app:
+
+- **`frontend/src/game/catalog.ts`**: every level of both games, with its `game` (`time` or `tafels`), its `track` (a column on that game's map), the unlock rules and the chest odds.
+- **`frontend/src/time/`** and **`frontend/src/tafels/`**: each game's questions.
+- **`frontend/src/game/chests.ts`**: the chest odds and the stars.
+The database only stores results. Every chest goes through one Postgres function, `open_chest`. It is atomic and idempotent, so a double tap or a network retry never grants a second chest or charges the golden chest twice.
 
 ### Login
 
@@ -51,6 +63,8 @@ The integration tests need Docker and a local Supabase. They refuse to run again
 npx supabase start        # from the repo root; ports 55321+ so it can run next to other projects
 npx supabase status -o json
 ```
+
+If `supabase start` fails to pull a `postgrest` image, the linked live project has pinned its own version. Move `supabase/.temp/rest-version` aside while starting, then put it back.
 
 Write `frontend/.env.test` (gitignored) from that output:
 
