@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { SketchButton } from '../components/SketchButton'
 import { completeLevel, UnauthorizedError, type ChestResult, type CompleteResult, type GameState } from '../lib/api'
-import type { LevelId } from '../time/questions'
+import type { LevelId } from '../game/catalog'
 import type { RunOutcome } from './PlayScreen'
 
 type Props = {

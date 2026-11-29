@@ -8,7 +8,8 @@ import { useLevelRun } from '../game/useLevelRun'
 import { playSound } from '../lib/sound'
 import { newId } from '../lib/id'
 import { dialMatches } from '../time/clockGeometry'
-import { generateLevel, type ChooseQuestion, type LevelId, type Option, type Question, type SetQuestion } from '../time/questions'
+import type { LevelId } from '../game/catalog'
+import { generateLevel, type ChooseQuestion, type Option, type Question, type SetQuestion, type TimeLevelId } from '../time/questions'
 
 export type RunOutcome = { passed: true; runId: string; secondsLeft: number } | { passed: false; reason: 'time' | 'mistakes' }
 
@@ -21,7 +22,7 @@ type Props = {
 }
 
 export function PlayScreen({ levelId, budgetSeconds, questions: given, onFinish, onQuit }: Props) {
-  const [questions] = useState(() => given ?? generateLevel(levelId, Math.random))
+  const [questions] = useState(() => given ?? generateLevel(levelId as TimeLevelId, Math.random))
   const [runId] = useState(() => newId())
   const { state, answer } = useLevelRun(budgetSeconds)
   const finished = useRef(false)

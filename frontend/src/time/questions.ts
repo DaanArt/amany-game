@@ -2,7 +2,7 @@ import { pick, shuffle, type Rng } from '../lib/rng'
 import { dayPart, formatDigital, sameOnDial, spokenTime, type Time } from './dutchTime'
 import { SITUATIONS } from './situations'
 
-export const ALL_LEVEL_IDS = [
+export const TIME_LEVEL_IDS = [
   'time.analog.1',
   'time.analog.2',
   'time.analog.3',
@@ -18,7 +18,7 @@ export const ALL_LEVEL_IDS = [
   'time.mix.3',
 ] as const
 
-export type LevelId = (typeof ALL_LEVEL_IDS)[number]
+export type TimeLevelId = (typeof TIME_LEVEL_IDS)[number]
 
 export type ClockView = { analog?: Time; digital?: Time }
 /** An answer option: shown as a label, an analog clock, or a digital clock. */
@@ -58,7 +58,7 @@ const FIVE_STEPS = range(0, 11).map((i) => i * 5)
 const ANALOG: Format[] = ['analogToSpoken', 'spokenToAnalog']
 const DIGITAL: Format[] = ['digitalToSpoken', 'spokenToDigital']
 
-const SPECS: Record<LevelId, LevelSpec> = {
+const SPECS: Record<TimeLevelId, LevelSpec> = {
   'time.analog.1': { hours: ANALOG_HOURS, minutes: [0], formats: ANALOG, withDayPart: false },
   'time.analog.2': { hours: ANALOG_HOURS, minutes: [30], formats: ANALOG, withDayPart: false },
   'time.analog.3': { hours: ANALOG_HOURS, minutes: [15, 45], formats: ANALOG, withDayPart: false },
@@ -124,7 +124,7 @@ function buildOptions(target: Time, pool: () => Time, exact: boolean, rng: Rng):
   return shuffle(rng, chosen)
 }
 
-function makeQuestion(id: LevelId, rng: Rng): Question {
+function makeQuestion(id: TimeLevelId, rng: Rng): Question {
   const spec = SPECS[id]
   const format = pick(rng, spec.formats)
   const situation = format === 'situation' ? pick(rng, SITUATIONS) : undefined
@@ -172,7 +172,7 @@ function makeQuestion(id: LevelId, rng: Rng): Question {
 }
 
 /** Ten questions for a level, each about a different time. */
-export function generateLevel(id: LevelId, rng: Rng): Question[] {
+export function generateLevel(id: TimeLevelId, rng: Rng): Question[] {
   const questions: Question[] = []
   const seen = new Set<string>()
   while (questions.length < QUESTIONS_PER_LEVEL) {

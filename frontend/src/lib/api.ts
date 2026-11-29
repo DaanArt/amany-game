@@ -1,13 +1,13 @@
-import { FIGURES, FIGURES_BY_ID, isUnlocked, LEVELS, LEVELS_BY_ID, type Rarity } from '../game/catalog'
+import { FIGURES, FIGURES_BY_ID, isUnlocked, LEVELS, LEVELS_BY_ID, type Game, type LevelId, type Rarity, type Track } from '../game/catalog'
 import { DUPLICATE_COINS, GOLDEN_CHEST_PRICE, GOLDEN_ODDS, oddsFor, rollFigure, starsFor } from '../game/chests'
-import type { LevelId } from '../time/questions'
 import { supabase } from './supabase'
 
 export type { Rarity }
 
 export type LevelState = {
   id: LevelId
-  track: 'analog' | 'digital' | 'mix'
+  game: Game
+  track: Track
   index: number
   title: string
   time_budget_seconds: number
@@ -65,6 +65,7 @@ export function toGameState(coins: number, progress: ProgressRow[], owned: Owned
     coins,
     levels: LEVELS.map((lv) => ({
       id: lv.id,
+      game: lv.game,
       track: lv.track,
       index: lv.index,
       title: lv.title,

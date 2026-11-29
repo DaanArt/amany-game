@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { mulberry32 } from '../lib/rng'
 import { formatDigital, sameOnDial, type Time } from './dutchTime'
-import { ALL_LEVEL_IDS, generateLevel, mistakeVariants, type LevelId, type Question } from './questions'
+import { TIME_LEVEL_IDS, generateLevel, mistakeVariants, type TimeLevelId, type Question } from './questions'
 import { SITUATIONS } from './situations'
 
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
@@ -9,7 +9,7 @@ const FIVES = [5, 10, 20, 25, 35, 40, 50, 55]
 const ANY = range(0, 59).filter((m) => m % 5 !== 0)
 const FIVE_STEPS = range(0, 11).map((i) => i * 5)
 
-const POOLS: Record<Exclude<LevelId, 'time.mix.3'>, { hours: number[]; minutes: number[] }> = {
+const POOLS: Record<Exclude<TimeLevelId, 'time.mix.3'>, { hours: number[]; minutes: number[] }> = {
   'time.analog.1': { hours: range(1, 12), minutes: [0] },
   'time.analog.2': { hours: range(1, 12), minutes: [30] },
   'time.analog.3': { hours: range(1, 12), minutes: [15, 45] },
@@ -24,7 +24,7 @@ const POOLS: Record<Exclude<LevelId, 'time.mix.3'>, { hours: number[]; minutes: 
   'time.mix.2': { hours: range(0, 23), minutes: FIVE_STEPS },
 }
 
-function inPool(id: LevelId, t: Time): boolean {
+function inPool(id: TimeLevelId, t: Time): boolean {
   if (id === 'time.mix.3') {
     return t.minute % 5 === 0 && SITUATIONS.some((s) => t.hour >= s.fromHour && t.hour <= s.toHour)
   }
@@ -32,7 +32,7 @@ function inPool(id: LevelId, t: Time): boolean {
   return pool.hours.includes(t.hour) && pool.minutes.includes(t.minute)
 }
 
-function optionsDistinct(id: LevelId, q: Question): boolean {
+function optionsDistinct(id: TimeLevelId, q: Question): boolean {
   if (q.kind !== 'choose') return true
   const first = q.options[0]
   const exact = first.analog
@@ -52,7 +52,7 @@ function optionsDistinct(id: LevelId, q: Question): boolean {
 
 const targetOf = (q: Question) => q.target
 
-describe.each(ALL_LEVEL_IDS)('%s', (id) => {
+describe.each(TIME_LEVEL_IDS)('%s', (id) => {
   test('invariants over 200 seeded levels', () => {
     for (let seed = 0; seed < 200; seed++) {
       const qs = generateLevel(id, mulberry32(seed))
@@ -72,7 +72,7 @@ describe.each(ALL_LEVEL_IDS)('%s', (id) => {
 })
 
 test('digital.2+ spoken labels carry a day part; digital.1 and analog never do', () => {
-  for (const id of ALL_LEVEL_IDS) {
+  for (const id of TIME_LEVEL_IDS) {
     for (let seed = 0; seed < 50; seed++) {
       for (const q of generateLevel(id, mulberry32(seed))) {
         if (q.kind !== 'choose') continue
