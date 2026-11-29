@@ -28,6 +28,6 @@ test('saved rows fill in stars, unlocks, counts and coins', () => {
     [null, false],
     [null, false],
   ])
-  expect(state.levels.find((lv) => lv.id === 'time.analog.3')).toMatchObject({ title: 'Kwartieren', time_budget_seconds: 110 })
+  expect(state.levels.find((lv) => lv.id === 'time.analog.3')).toMatchObject({ title: 'Kwartieren', time_budget_seconds: 180 })
   expect(state.figures.find((f) => f.id === 'zina')).toMatchObject({ name: 'Zina de Woestijnvos', rarity: 'gewoon', count: 2 })
 })
