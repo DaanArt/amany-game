@@ -1,8 +1,9 @@
-.venv/
-__pycache__/
 node_modules/
 frontend/dist/
-backend/data/
-.env
+.env.local
+.env.test
+.env.claude
+supabase/.temp
 .superpowers/
 .DS_Store
+backend/

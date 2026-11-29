@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { FigureCard, RARITY_LABEL } from '../components/FigureCard'
 import { SketchButton } from '../components/SketchButton'
+import { GOLDEN_CHEST_PRICE } from '../game/chests'
 import { newId } from '../lib/id'
 import { buyGoldenChest, UnauthorizedError, type ChestResult, type GameState, type Rarity } from '../lib/api'
 
-export const GOLDEN_CHEST_PRICE = 15
 const RARITY_ORDER: Rarity[] = ['gewoon', 'zeldzaam', 'episch', 'legendarisch']
 
 type Props = {

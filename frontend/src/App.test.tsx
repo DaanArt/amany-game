@@ -2,22 +2,26 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App'
-import { gameState, jsonResponse } from './test/fixtures'
+import { getState, login, UnauthorizedError } from './lib/api'
+import { gameState } from './test/fixtures'
 
-afterEach(() => vi.unstubAllGlobals())
+vi.mock('./lib/api', async (importOriginal) => ({ ...(await importOriginal()), getState: vi.fn(), login: vi.fn() }))
+
+afterEach(() => {
+  vi.resetAllMocks()
+  vi.unstubAllGlobals()
+})
 
 test('shows the PIN screen when not logged in, then the hub after a correct PIN', async () => {
   let loggedIn = false
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (path: string, init?: RequestInit) => {
-      if (path === '/api/login') {
-        loggedIn = JSON.parse(String(init?.body)).pin === '2468'
-        return jsonResponse(loggedIn ? 204 : 401)
-      }
-      return loggedIn ? jsonResponse(200, gameState()) : jsonResponse(401)
-    }),
-  )
+  vi.mocked(login).mockImplementation(async (pin) => {
+    loggedIn = pin === '2468'
+    if (!loggedIn) throw new UnauthorizedError('Verkeerde code')
+  })
+  vi.mocked(getState).mockImplementation(async () => {
+    if (!loggedIn) throw new UnauthorizedError('Niet ingelogd')
+    return gameState()
+  })
   const user = userEvent.setup()
   render(<App />)
 
@@ -31,13 +35,13 @@ test('shows the PIN screen when not logged in, then the hub after a correct PIN'
 })
 
 test('shows a friendly retry screen when the server is unreachable', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
+  vi.mocked(getState).mockRejectedValue(new TypeError('Failed to fetch'))
   render(<App />)
   expect(await screen.findByText('Oeps, de schatkist is even niet bereikbaar.')).toBeInTheDocument()
 })
 
 test('a level starts when opened over plain http on a LAN address (no crypto.randomUUID)', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(200, gameState())))
+  vi.mocked(getState).mockResolvedValue(gameState())
   vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) })
   const user = userEvent.setup()
   render(<App />)

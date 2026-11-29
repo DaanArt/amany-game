@@ -2,95 +2,78 @@
 
 A Dutch learning game for Amany. Each mini-game practises one school skill. Clearing a level earns a treasure chest with a collectible figure. The first game is **Klokkijken** (telling time), which covers analog clocks, the 24-hour digital clock, and Dutch spoken time.
 
+Play it at **<https://daanart.github.io/amany-game/>**.
+
 - Design: [docs/superpowers/specs/2026-10-24-amany-klokspel-design.md](docs/superpowers/specs/2026-10-24-amany-klokspel-design.md)
 - Plan: [docs/superpowers/plans/2026-10-24-amany-klokspel.md](docs/superpowers/plans/2026-10-24-amany-klokspel.md)
 
-## Layout
+## How it runs
 
-| Folder | What |
+| Part | Where |
 |---|---|
-| `backend/` | FastAPI + SQLite (managed with uv): levels, stars, chests, coins, PIN login |
-| `frontend/` | Vite + React + TypeScript: questions, Dutch time phrasing, clocks, all screens |
+| Game (Vite + React + TypeScript, in `frontend/`) | GitHub Pages. Every push to `main` is built and published by `.github/workflows/deploy.yml`. |
+| Progress (levels, figures, coins) | Supabase project `amany-game` (ref `btcnymwvdshtfnenxcmr`, eu-west-1). Schema in `supabase/migrations/`. |
 
-## Requirements
+The game rules (levels, figures, chest odds, stars) live in the app: `frontend/src/game/`. The database only stores results. Every chest goes through one Postgres function, `open_chest`. It is atomic and idempotent, so a double tap or a network retry never grants a second chest or charges the golden chest twice.
 
-- [uv](https://docs.astral.sh/uv/). This repo pins it in `mise.toml`.
-- Node 20+
-- [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) (or ngrok) to share the game over the internet
+### Login
 
-## Configuration
+The PIN screen signs in to **one** Supabase account. Its email is `VITE_PLAYER_EMAIL` in `frontend/.env`, and its password is the PIN. The tablet then stays logged in.
 
-The backend reads these environment variables (see `backend/.env.example`):
+- Sign-ups are off, so nobody else can make an account.
+- Strangers can read nothing, and nobody can write the tables directly.
+- Supabase rate-limits wrong PINs.
 
-| Variable | Required | Meaning |
-|---|---|---|
-| `AMANY_PIN` | yes | The code typed on the PIN screen: **6 to 8 digits** (the server refuses to start otherwise). |
-| `AMANY_SECRET` | yes | Signs the login cookie. Generate it with `openssl rand -hex 32` (at least 32 characters). Keep it, and the PIN, the same between restarts. Changing either one logs the tablet out. |
-| `AMANY_DB_PATH` | no | SQLite file. Defaults to `backend/data/amany.db`. |
-| `AMANY_COOKIE_SECURE` | no | Set to `true` when playing over the https tunnel. |
-| `AMANY_FRONTEND_DIST` | no | Built frontend to serve. Defaults to `frontend/dist`. |
+To create the account or change the PIN, use the Supabase dashboard: **Authentication → Users**. When adding the user, tick **Auto Confirm User**. Use 6 to 8 digits; the PIN pad allows up to 8.
+
+`frontend/.env` holds only the project URL and the publishable key. Both are public by design. Never put the `service_role`/secret key in the app or in git.
 
 ## Development
 
-Run in two terminals:
-
 ```bash
-# backend on :8020
-cd backend
-AMANY_PIN=246810 AMANY_SECRET=$(openssl rand -hex 32) uv run uvicorn --factory amany_game.main:app_from_env --reload --port 8020
-
-# frontend on :5173 (proxies /api to :8020)
 cd frontend
 npm install
-npm run dev
+npm run dev      # http://localhost:5173/amany-game/, uses the live Supabase project
 ```
-
-## Play (one server, ready to tunnel)
-
-```bash
-cd frontend && npm install && npm run build && cd ..
-cd backend
-set -a; source .env; set +a      # your real PIN and secret
-uv run uvicorn --factory amany_game.main:app_from_env --port 8020
-```
-
-Open <http://localhost:8020>. FastAPI serves both the game and the API.
-
-### Share it with the tablet
-
-The tablet stays logged in only while the address stays the same. The login cookie belongs to the hostname. So use a tunnel with a **fixed hostname**:
-
-- **Cloudflare named tunnel** (free, needs a domain on Cloudflare):
-  ```bash
-  cloudflared tunnel login
-  cloudflared tunnel create amany
-  cloudflared tunnel route dns amany schatkist.<your-domain>
-  cloudflared tunnel run --url http://localhost:8020 amany
-  ```
-- **ngrok static domain** (free tier includes one):
-  ```bash
-  ngrok http --url=<your-static-domain>.ngrok-free.app 8020
-  ```
-
-Open that `https://` address on the tablet, and add it to the home screen. Set `AMANY_COOKIE_SECURE=true` before starting the backend, so the login cookie is only sent over https.
-
-For a one-off try, `cloudflared tunnel --url http://localhost:8020` works too. But it gets a new random address every time it starts, which means a new link and a new PIN login on the tablet.
-
-After 10 wrong PINs in 10 minutes, login pauses for 10 minutes.
-
-Progress lives in the SQLite file. Back it up by copying `backend/data/amany.db`.
 
 ## Tests
 
 ```bash
-cd backend && uv run pytest
-cd frontend && npm test
+cd frontend
+npm test                  # unit and screen tests
+npm run test:integration  # the real api against a LOCAL Supabase (see below)
+npm run check-access      # live project: strangers see nothing, sign-ups are off
 ```
+
+The integration tests need Docker and a local Supabase. They refuse to run against any non-local URL.
+
+```bash
+npx supabase start        # from the repo root; ports 55321+ so it can run next to other projects
+npx supabase status -o json
+```
+
+Write `frontend/.env.test` (gitignored) from that output:
+
+```dotenv
+VITE_SUPABASE_URL=<API_URL>
+VITE_SUPABASE_ANON_KEY=<PUBLISHABLE_KEY>
+SUPABASE_LOCAL_SERVICE_KEY=<SECRET_KEY>
+```
+
+## Database changes
+
+Add a migration in `supabase/migrations/` (`npx supabase migration new <name>`). Then:
+
+1. Run `npx supabase db reset --local` and the integration tests.
+2. Run `npx supabase db push --remote` from the repo root.
+
+To start the game over: in the Supabase SQL editor, empty `level_progress`, `figures_owned` and `processed_requests`, and set `wallet.coins` to 0.
 
 ## Adding figure art
 
 For now, figures show an emoji placeholder. To use a drawing:
 
 1. Put the image in `frontend/public/figures/`, e.g. `frontend/public/figures/pip.png`.
-2. Set `image="/figures/pip.png"` on that figure in `backend/src/amany_game/figures.py`.
-3. Rebuild the frontend and restart the backend.
+2. Set `image: 'figures/pip.png'` on that figure in `frontend/src/game/catalog.ts`.
+
+The path is relative because the site lives under `/amany-game/`.

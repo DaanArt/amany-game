@@ -3,13 +3,13 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
+  base: '/amany-game/',
   plugins: [react()],
-  server: {
-    host: true,
-    proxy: { '/api': `http://localhost:${process.env.AMANY_PORT ?? 8020}` },
-  },
+  server: { host: true },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // Integration tests need a local Supabase; npm run test:integration runs them.
+    exclude: ['**/node_modules/**', ...(process.env.INTEGRATION ? [] : ['**/*.integration.test.ts'])],
   },
 })

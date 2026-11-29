@@ -8,10 +8,13 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:integration": "INTEGRATION=1 vitest run integration",
+    "check-access": "node scripts/check-access.ts"
   },
   "dependencies": {
     "@fontsource/patrick-hand": "^5.3.0",
+    "@supabase/supabase-js": "^2.119.2",
     "framer-motion": "^14.6.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

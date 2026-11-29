@@ -1,40 +1,33 @@
-import { afterEach, expect, test, vi } from 'vitest'
-import { ApiError, completeLevel, getState, login, UnauthorizedError } from './api'
+import { expect, test } from 'vitest'
+import { toGameState } from './api'
 
-function mockFetch(status: number, body: unknown = {}) {
-  const fn = vi.fn(async () => new Response(status === 204 ? null : JSON.stringify(body), { status }))
-  vi.stubGlobal('fetch', fn)
-  return fn
-}
-
-afterEach(() => vi.unstubAllGlobals())
-
-test('401 raises UnauthorizedError', async () => {
-  mockFetch(401, { detail: 'Niet ingelogd' })
-  await expect(getState()).rejects.toBeInstanceOf(UnauthorizedError)
+test('a fresh game has two open levels, no figures and no coins', () => {
+  const state = toGameState(0, [], [])
+  expect(state.coins).toBe(0)
+  expect(state.levels.filter((lv) => lv.unlocked).map((lv) => lv.id)).toEqual(['time.analog.1', 'time.digital.1'])
+  expect(state.levels.every((lv) => lv.best_stars === null)).toBe(true)
+  expect(state.figures).toHaveLength(24)
+  expect(state.figures.every((f) => f.count === 0)).toBe(true)
 })
 
-test('other errors raise ApiError with status', async () => {
-  mockFetch(409, { detail: 'Level is nog op slot' })
-  const error = await completeLevel('time.analog.2', 'r1', 10).catch((e: unknown) => e)
-  expect(error).toBeInstanceOf(ApiError)
-  expect((error as ApiError).status).toBe(409)
-})
-
-test('completeLevel posts run_id and seconds_left', async () => {
-  const fetch = mockFetch(200, { stars: 3 })
-  await completeLevel('time.analog.1', 'run-7', 61.5)
-  expect(fetch).toHaveBeenCalledWith('/api/levels/time.analog.1/complete', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ run_id: 'run-7', seconds_left: 61.5 }),
-    credentials: 'same-origin',
-  })
-})
-
-test('login resolves on 204 and rejects a wrong PIN', async () => {
-  mockFetch(204)
-  await expect(login('2468')).resolves.toBeUndefined()
-  mockFetch(401)
-  await expect(login('0000')).rejects.toBeInstanceOf(UnauthorizedError)
+test('saved rows fill in stars, unlocks, counts and coins', () => {
+  const state = toGameState(
+    7,
+    [
+      { level_id: 'time.analog.1', best_stars: 3 },
+      { level_id: 'time.analog.2', best_stars: 1 },
+    ],
+    [{ figure_id: 'zina', count: 2 }],
+  )
+  expect(state.coins).toBe(7)
+  const analog = state.levels.filter((lv) => lv.track === 'analog')
+  expect(analog.map((lv) => [lv.best_stars, lv.unlocked])).toEqual([
+    [3, true],
+    [1, true],
+    [null, true],
+    [null, false],
+    [null, false],
+  ])
+  expect(state.levels.find((lv) => lv.id === 'time.analog.3')).toMatchObject({ title: 'Kwartieren', time_budget_seconds: 110 })
+  expect(state.figures.find((f) => f.id === 'zina')).toMatchObject({ name: 'Zina de Woestijnvos', rarity: 'gewoon', count: 2 })
 })
