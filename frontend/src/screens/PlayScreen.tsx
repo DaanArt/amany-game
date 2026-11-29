@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnalogClock } from '../components/AnalogClock'
+import { AnswerPad } from '../components/AnswerPad'
 import { DigitalClock } from '../components/DigitalClock'
 import { SettableClock } from '../components/SettableClock'
 import { SketchButton } from '../components/SketchButton'
 import { MAX_MISTAKES, QUESTIONS_PER_LEVEL } from '../game/levelRun'
 import { useLevelRun } from '../game/useLevelRun'
 import { playSound } from '../lib/sound'
+import { canSubmit, erase, pressDigit, type PadKey } from '../tafels/answerInput'
+import { generateTafelsLevel, type TafelQuestion } from '../tafels/questions'
 import { newId } from '../lib/id'
 import { dialMatches } from '../time/clockGeometry'
-import type { LevelId } from '../game/catalog'
+import type { LevelId, TafelsLevelId } from '../game/catalog'
 import { generateLevel, type ChooseQuestion, type Option, type Question, type SetQuestion, type TimeLevelId } from '../time/questions'
 
 export type RunOutcome = { passed: true; runId: string; secondsLeft: number } | { passed: false; reason: 'time' | 'mistakes' }
@@ -16,13 +19,13 @@ export type RunOutcome = { passed: true; runId: string; secondsLeft: number } | 
 type Props = {
   levelId: LevelId
   budgetSeconds: number
-  questions?: Question[]
+  questions?: (Question | TafelQuestion)[]
   onFinish: (outcome: RunOutcome) => void
   onQuit: () => void
 }
 
 export function PlayScreen({ levelId, budgetSeconds, questions: given, onFinish, onQuit }: Props) {
-  const [questions] = useState(() => given ?? generateLevel(levelId as TimeLevelId, Math.random))
+  const [questions] = useState(() => given ?? generate(levelId))
   const [runId] = useState(() => newId())
   const { state, answer } = useLevelRun(budgetSeconds)
   const finished = useRef(false)
@@ -83,13 +86,27 @@ export function PlayScreen({ levelId, budgetSeconds, questions: given, onFinish,
 
       <h2 className="prompt">{question.prompt}</h2>
 
-      {question.kind === 'choose' ? (
+      {question.kind === 'tafel' ? (
+        <TafelBody
+          key={state.questionIndex}
+          question={question}
+          feedback={state.status === 'feedback'}
+          paused={state.paused}
+          onAnswer={respond}
+        />
+      ) : question.kind === 'choose' ? (
         <ChooseBody key={state.questionIndex} question={question} feedback={state.status === 'feedback'} onAnswer={respond} />
       ) : (
         <SetBody key={state.questionIndex} question={question} feedback={state.status === 'feedback'} onAnswer={respond} />
       )}
     </main>
   )
+}
+
+function generate(levelId: LevelId): (Question | TafelQuestion)[] {
+  return levelId.startsWith('tafels.')
+    ? generateTafelsLevel(levelId as TafelsLevelId, Math.random)
+    : generateLevel(levelId as TimeLevelId, Math.random)
 }
 
 type BodyProps<Q> = { question: Q; feedback: boolean; onAnswer: (correct: boolean) => void }
@@ -158,6 +175,61 @@ function SetBody({ question, feedback, onAnswer }: BodyProps<SetQuestion>) {
           Controleer
         </SketchButton>
       </div>
+      {feedback && <div className="praise">Goed zo! ⭐</div>}
+    </div>
+  )
+}
+
+function TafelBody({ question, feedback, paused, onAnswer }: BodyProps<TafelQuestion> & { paused: boolean }) {
+  const [value, setValue] = useState('')
+  const [shake, setShake] = useState(0)
+  const disabled = feedback || paused
+
+  const press = (key: PadKey) => {
+    if (disabled) return
+    if (key === 'erase') setValue(erase)
+    else if (key !== 'ok') setValue((v) => pressDigit(v, key))
+    else if (canSubmit(value)) {
+      const correct = Number(value) === question.answer
+      if (!correct) {
+        setValue('')
+        setShake((n) => n + 1)
+      }
+      onAnswer(correct)
+    }
+  }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const key: PadKey | null = /^[0-9]$/.test(e.key) ? (e.key as PadKey) : e.key === 'Backspace' ? 'erase' : e.key === 'Enter' ? 'ok' : null
+      if (!key) return
+      // Stops Enter from also clicking the pad button that has focus.
+      e.preventDefault()
+      press(key)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  const box = (
+    <span key={shake} className={['answer-box', shake ? 'shake' : '', value ? '' : 'empty'].join(' ')}>
+      {value || '?'}
+    </span>
+  )
+  return (
+    <div className="play-body">
+      <p className="equation" data-testid="equation">
+        {question.type === 'plain' ? (
+          <>
+            {question.a} × {question.table} = {box}
+          </>
+        ) : (
+          <>
+            {box} × {question.table} = {question.a * question.table}
+          </>
+        )}
+      </p>
+      <AnswerPad onKey={press} disabled={disabled} canSubmit={canSubmit(value)} />
       {feedback && <div className="praise">Goed zo! ⭐</div>}
     </div>
   )
